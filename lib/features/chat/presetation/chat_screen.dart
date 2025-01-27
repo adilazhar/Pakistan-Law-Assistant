@@ -40,7 +40,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     repository.messageStream.listen((message) {
       ref.read(chatMessagesProvider.notifier).updateLastBotMessage(message);
-      _scrollToBottom();
+      _handleMessageAdded(); // Initial scroll to bottom when message starts
     });
 
     repository.statusStream.listen((status) {
@@ -49,7 +49,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ref.read(chatMessagesProvider.notifier).addBotMessage(
               status: ChatMessageStatus.searching,
             );
-        _scrollToBottom();
+        _handleMessageAdded();
       } else if (type == 'generating') {
         ref.read(chatMessagesProvider.notifier).updateLastBotMessage(
               '',
@@ -71,21 +71,36 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     ref.read(chatMessagesProvider.notifier).addUserMessage(message);
     ref.read(chatRepositoryProvider).sendMessage(message);
-    _scrollToBottom();
+    _handleMessageAdded();
   }
 
   void _handleRetry(String message) {
     ref.read(chatRepositoryProvider).retry(message);
   }
 
+  void _handleMessageAdded() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      }
+    });
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
+        final position = _scrollController.position;
+        final maxScroll = position.maxScrollExtent;
+        final currentScroll = position.pixels;
+
+        // Only scroll if we're already near the bottom
+        if (maxScroll - currentScroll < 150) {
+          _scrollController.animateTo(
+            position.maxScrollExtent,
+            duration: const Duration(milliseconds: 100),
+            curve: Curves.easeOut,
+          );
+        }
       }
     });
   }
@@ -99,18 +114,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     if (messages.isEmpty) {
       return const Center(
-        child: Text(
-          'How can I help you with legal matters today?',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey,
-            fontWeight: FontWeight.w500,
+        child: Padding(
+          padding: EdgeInsets.all(16.0),
+          child: Text(
+            'How can I help you with legal matters today?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       );
     }
 
     return ListView.builder(
+      addAutomaticKeepAlives: true,
       controller: _scrollController,
       padding: const EdgeInsets.only(bottom: 16),
       itemCount: messages.length,
@@ -174,9 +194,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     // For completed messages
     if (message.isUser) {
-      return Text(message.content);
+      return Text(
+        message.content,
+        style: const TextStyle(
+          fontSize: 16,
+          height: 1.5,
+        ),
+      );
     } else {
-      return TypewriterText(text: message.content);
+      return KeyedSubtree(
+        key: ValueKey(message.id),
+        child: TypewriterText(
+          messageId: message.id,
+          text: message.content.trim(),
+          onTypingProgress: _scrollToBottom,
+          shouldAnimate: message.status == ChatMessageStatus.completed,
+        ),
+      );
     }
   }
 
@@ -189,7 +223,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         title: const Text('LegalAI'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.edit_square),
             onPressed: _startNewChat,
           ),
         ],

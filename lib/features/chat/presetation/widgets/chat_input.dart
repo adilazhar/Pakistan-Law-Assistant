@@ -44,8 +44,9 @@ class _ChatInputState extends State<ChatInput> {
               controller: _controller,
               focusNode: _focusNode,
               enabled: !widget.isLoading,
-              maxLines: null,
-              // textInputAction: TextInputAction.newline,
+              maxLines: 5,
+              minLines: 1,
+              textInputAction: TextInputAction.send,
               decoration: InputDecoration(
                 hintText: 'Type your message...',
                 border: OutlineInputBorder(
