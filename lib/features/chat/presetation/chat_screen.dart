@@ -31,8 +31,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _initializeSocket() {
     final socketClient = ref.read(socketClientProvider);
-    socketClient.initialize(
-        'http://192.168.1.118:3000'); // Replace with your socket URL
+    // TODO: Replace with your socket URL
+    socketClient.initialize('http://192.168.43.206:3000');
   }
 
   void _setupSocketListeners() {

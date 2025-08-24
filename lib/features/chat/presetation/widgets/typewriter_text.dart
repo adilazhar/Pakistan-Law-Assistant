@@ -47,7 +47,7 @@ class _TypewriterTextState extends State<TypewriterText>
 
   void _startAnimation() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+    _timer = Timer.periodic(const Duration(milliseconds: 10), (timer) {
       if (_charIndex < widget.text.length) {
         setState(() {
           _displayedText += widget.text[_charIndex];

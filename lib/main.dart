@@ -9,3 +9,8 @@ void main() {
     ),
   );
 }
+
+// Make Sure that Ollama Is Running
+// cd server -> npm run server
+// Change the ip address in the chat_screen.dart
+// Run the Flutter App
